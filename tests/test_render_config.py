@@ -22,6 +22,7 @@ class RenderConfigTests(unittest.TestCase):
             "NODE_METHOD": "aes-256-gcm",
             "NODE_PASSWORD": "test-node-password",
             "JUMP_PROXY": "http://jump.example.invalid:8891",
+            "LISTEN_PORT": "8900",
         }
 
     def test_basic_config_and_outbound_order(self):
@@ -64,7 +65,7 @@ class RenderConfigTests(unittest.TestCase):
         self.assertEqual(node["method"], "chacha20-ietf-poly1305")
 
     def test_missing_required_values(self):
-        for name in ("NODE_SERVER", "NODE_PORT", "NODE_METHOD", "NODE_PASSWORD", "JUMP_PROXY"):
+        for name in ("NODE_SERVER", "NODE_PORT", "NODE_METHOD", "NODE_PASSWORD", "JUMP_PROXY", "LISTEN_PORT"):
             with self.subTest(name=name):
                 env = dict(self.env)
                 env[name] = ""

@@ -1,6 +1,6 @@
 # sing-box-proxy-chain
 
-用官方 sing-box 在本机提供 HTTP 与 SOCKS5 代理，经 HTTP CONNECT 跳板连接 Shadowsocks 或 AnyTLS 节点。默认只监听 `127.0.0.1:8900`，节点协议、地址、端口和加密方式均可配置。
+用官方 sing-box 在本机提供 HTTP 与 SOCKS5 代理，经 HTTP CONNECT 跳板连接 Shadowsocks 或 AnyTLS 节点。仅监听本机回环地址，监听端口由 `LISTEN_PORT` 指定（无默认值，必填，请自选未占用端口）。
 
 ## 架构
 
@@ -8,7 +8,7 @@
 本机应用
    |  HTTP / SOCKS5
    v
-127.0.0.1:8900  sing-box mixed inbound
+127.0.0.1:<LISTEN_PORT>  sing-box mixed inbound
    |
    |  HTTP CONNECT
    v
@@ -48,7 +48,7 @@ NODE_SNI=your-sni.example.com
 设置 `COMPANY_PROXY` 后启用分流：命中 `NODE_DOMAIN_SUFFIXES` 的域名走 SS 节点，其余流量走公司代理。适合"只有特定工具（如 agy 调 Google API）需要走境外节点，日常流量仍走公司代理"的场景。
 
 ```text
-本机应用 --> 127.0.0.1:8900 sing-box
+本机应用 --> 127.0.0.1:<LISTEN_PORT> sing-box
                 |
                 |-- 命中 NODE_DOMAIN_SUFFIXES --> target-shadowsocks（经 agent-jump）--> 外网
                 |
@@ -78,7 +78,7 @@ sudo ./install.sh
 
 必填项：
 
-- `NODE_SERVER`、`NODE_PORT`、`NODE_PASSWORD` 为两种协议共用，`JUMP_PROXY`（HTTP 跳板）无默认值、必填；`shadowsocks` 另需 `NODE_METHOD`，`anytls` 另需 `NODE_SNI`（见上方"节点协议"）
+- `NODE_SERVER`、`NODE_PORT`、`NODE_PASSWORD` 为两种协议共用，`JUMP_PROXY`（HTTP 跳板）与 `LISTEN_PORT`（本机监听端口）无默认值、必填；`shadowsocks` 另需 `NODE_METHOD`，`anytls` 另需 `NODE_SNI`（见上方"节点协议"）
 - `NODE_METHOD` 支持 sing-box 可用的 Shadowsocks 加密方式，例如 `aes-256-gcm`、`chacha20-ietf-poly1305`；安装时由 `sing-box check` 校验
 
 默认值：
@@ -86,7 +86,6 @@ sudo ./install.sh
 | 变量 | 默认值 |
 | --- | --- |
 | `LISTEN_ADDRESS` | `127.0.0.1` |
-| `LISTEN_PORT` | `8900` |
 | `SING_BOX_VERSION` | `1.14.6` |
 | `INSTALL_DIR` | `/opt/sing-box-proxy-chain` |
 
@@ -115,10 +114,10 @@ sudo DRY_RUN=1 SING_BOX_BINARY=/absolute/path/to/sing-box ./install.sh
 以下命令绕过环境中的 `NO_PROXY` 设置，分别验证 HTTP 和 SOCKS5 入口；正常应返回 `204`：
 
 ```bash
-curl --noproxy "" -x http://127.0.0.1:8900 \
+curl --noproxy "" -x http://127.0.0.1:<LISTEN_PORT> \
   -o /dev/null -w '%{http_code}\n' https://www.gstatic.com/generate_204
 
-curl --noproxy "" --proxy socks5h://127.0.0.1:8900 \
+curl --noproxy "" --proxy socks5h://127.0.0.1:<LISTEN_PORT> \
   -o /dev/null -w '%{http_code}\n' https://www.gstatic.com/generate_204
 ```
 
