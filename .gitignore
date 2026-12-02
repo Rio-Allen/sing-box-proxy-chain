@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+config.json
+bin/
+*.log
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Claude 本机会话配置
+.claude/
