@@ -141,9 +141,48 @@ sudo journalctl -u proxy-chain.service
 - 安装脚本默认不启用 shell xtrace，日志不打印节点密码或带认证信息的跳板 URL。
 - 下载只通过配置的 HTTP 跳板进行；发行包拒绝绝对路径、`..`、符号链接、硬链接及非普通文件/目录成员。
 
+## 可视化网页
+
+`web/server.py` 提供"代理链管理"网页，可查看当前线路、代理监听地址和服务状态，切换候选线路，并通过当前代理执行延迟与下载测速。
+
+候选线路默认放在仓库的 `web/nodes.json`，该文件已被 `.gitignore` 排除。首次使用时复制示例并限制权限：
+
+```bash
+cp web/nodes.example.json web/nodes.json
+chmod 600 web/nodes.json
+# 编辑 web/nodes.json，填入真实线路；建议始终保留 0600 权限
+sudo python3 web/server.py
+```
+
+切换需要写 sing-box 配置并执行 `systemctl restart`，因此通常需要 root 启动。启动后访问 `http://127.0.0.1:8910/`。网页服务只允许监听回环 IP，设置为非回环地址会拒绝启动；不要通过端口转发把它暴露为无认证的公网管理入口。
+
+`nodes.json` 是 JSON 数组，每项定义一条线路：
+
+| 字段 | 适用协议 | 说明 |
+| --- | --- | --- |
+| `name` | 全部 | 页面显示的唯一名称 |
+| `type` | 全部 | `shadowsocks` 或 `anytls` |
+| `server`、`port`、`password` | 全部 | 节点地址、端口与密码 |
+| `method` | `shadowsocks` | 必填，Shadowsocks 加密方式 |
+| `sni` | `anytls` | 必填，TLS `server_name` |
+| `fingerprint` | `anytls` | 可选，uTLS 指纹，默认 `chrome` |
+
+网页切换只替换目标节点 outbound，保留原 tag、`detour`、inbounds、route 和其他 outbound。新配置先由 `sing-box check` 校验，再生成 `config.json.bak-<时间戳>` 备份并以 `0600` 权限原子写入；服务重启失败会恢复原配置并再次重启。测速使用三次 204 请求和一次 25 MB 下载，curl 显式经过配置中的本机代理，不受环境代理变量影响。
+
+环境变量均有默认值：
+
+| 变量 | 默认值 | 说明 |
+| --- | --- | --- |
+| `CONFIG_PATH` | `/opt/sing-box-proxy-chain/config.json` | sing-box 配置文件 |
+| `SERVICE_NAME` | `proxy-chain.service` | systemd 服务名 |
+| `SING_BOX_BINARY` | `/opt/sing-box-proxy-chain/sing-box` | 用于配置校验的二进制 |
+| `NODES_FILE` | `<仓库>/web/nodes.json` | 候选线路文件；自定义相对路径按启动时工作目录解析 |
+| `WEB_LISTEN` | `127.0.0.1` | 网页监听地址，仅接受回环 IP |
+| `WEB_PORT` | `8910` | 网页监听端口 |
+
 ## 离线单元测试
 
-测试仅使用 Python 标准库，不联网、不要求 root：
+测试仅使用 Python 标准库，不联网、不要求 root，也不依赖真实 systemd 或 curl：
 
 ```bash
 bash -n install.sh

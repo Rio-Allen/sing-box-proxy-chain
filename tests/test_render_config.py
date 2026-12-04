@@ -22,14 +22,14 @@ class RenderConfigTests(unittest.TestCase):
             "NODE_METHOD": "aes-256-gcm",
             "NODE_PASSWORD": "test-node-password",
             "JUMP_PROXY": "http://jump.example.invalid:8891",
-            "LISTEN_PORT": "8900",
+            "LISTEN_PORT": "18890",
         }
 
     def test_basic_config_and_outbound_order(self):
         config = render_config.build_config(self.env)
         self.assertEqual(config["inbounds"][0]["type"], "mixed")
         self.assertEqual(config["inbounds"][0]["listen"], "127.0.0.1")
-        self.assertEqual(config["inbounds"][0]["listen_port"], 8900)
+        self.assertEqual(config["inbounds"][0]["listen_port"], 18890)
         self.assertEqual(len(config["outbounds"]), 2)
         node, jump = config["outbounds"]
         self.assertEqual(node["type"], "shadowsocks")

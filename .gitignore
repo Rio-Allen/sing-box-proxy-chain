@@ -2,6 +2,7 @@
 .env.*
 !.env.example
 config.json
+nodes.json
 bin/
 *.log
 __pycache__/

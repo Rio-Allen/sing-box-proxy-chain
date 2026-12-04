@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>代理链管理</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f4f7fb;
+      --card: rgba(255, 255, 255, .94);
+      --text: #162033;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --success: #047857;
+      --success-bg: #ecfdf5;
+      --danger: #b91c1c;
+      --danger-bg: #fef2f2;
+      --shadow: 0 16px 45px rgba(30, 41, 59, .08);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 10% 0%, rgba(99, 102, 241, .12), transparent 32rem),
+        radial-gradient(circle at 100% 20%, rgba(14, 165, 233, .10), transparent 28rem),
+        var(--bg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.55;
+    }
+    button { font: inherit; }
+    .container { width: min(960px, calc(100% - 32px)); margin: 0 auto; padding: 48px 0; }
+    .header { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
+    h1 { margin: 0; font-size: clamp(26px, 5vw, 36px); letter-spacing: -.04em; }
+    .help-button {
+      width: 30px; height: 30px; border: 1px solid #c7d2fe; border-radius: 50%;
+      color: var(--primary); background: #eef2ff; cursor: pointer; font-weight: 700;
+    }
+    .help {
+      margin: -10px 0 24px; padding: 16px 18px; border: 1px solid #c7d2fe;
+      border-radius: 14px; background: #eef2ff; color: #3730a3; font-size: 14px;
+    }
+    .help p { margin: 4px 0; }
+    .banner { display: none; padding: 13px 16px; margin-bottom: 18px; border-radius: 12px; font-weight: 600; }
+    .banner.visible { display: block; }
+    .banner.success { color: var(--success); background: var(--success-bg); border: 1px solid #a7f3d0; }
+    .banner.error { color: var(--danger); background: var(--danger-bg); border: 1px solid #fecaca; white-space: pre-wrap; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
+    .card { background: var(--card); border: 1px solid rgba(226, 232, 240, .9); border-radius: 18px; box-shadow: var(--shadow); }
+    .status-card { padding: 20px; min-width: 0; }
+    .label { color: var(--muted); font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+    .value { font-size: 17px; font-weight: 700; overflow-wrap: anywhere; }
+    .subvalue { color: var(--muted); font-size: 13px; margin-top: 4px; overflow-wrap: anywhere; }
+    .service { display: flex; align-items: center; gap: 8px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: #94a3b8; flex: none; }
+    .dot.active { background: #10b981; box-shadow: 0 0 0 5px rgba(16, 185, 129, .12); }
+    .dot.inactive { background: #ef4444; box-shadow: 0 0 0 5px rgba(239, 68, 68, .10); }
+    .section { padding: 24px; margin-top: 20px; }
+    .section-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+    h2 { font-size: 19px; margin: 0; }
+    .button {
+      border: 0; border-radius: 10px; padding: 9px 17px; color: white; background: var(--primary);
+      cursor: pointer; font-weight: 650; transition: background .15s, opacity .15s, transform .15s;
+    }
+    .button:hover:not(:disabled) { background: var(--primary-hover); transform: translateY(-1px); }
+    .button.secondary { color: #334155; background: #f1f5f9; border: 1px solid var(--line); }
+    .button.secondary:hover:not(:disabled) { background: #e2e8f0; }
+    .button:disabled { cursor: not-allowed; opacity: .5; }
+    .node-list { display: grid; gap: 10px; }
+    .node-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: #fff;
+    }
+    .node-row.current { border-color: #a5b4fc; background: #f5f3ff; }
+    .node-name { font-weight: 650; overflow-wrap: anywhere; }
+    .badge { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: 12px; color: var(--primary); background: #e0e7ff; }
+    .empty { padding: 22px; text-align: center; color: var(--muted); border: 1px dashed #cbd5e1; border-radius: 12px; }
+    .results { margin-top: 20px; }
+    .result-block { padding: 16px; border-radius: 12px; background: #f8fafc; border: 1px solid var(--line); margin-top: 12px; }
+    .result-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-weight: 700; margin-bottom: 10px; }
+    .result-line { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; border-top: 1px solid #e9eef5; font-size: 14px; }
+    .result-line:first-of-type { border-top: 0; }
+    .ok { color: var(--success); }
+    .fail { color: var(--danger); }
+    .reason { color: var(--danger); font-size: 13px; margin-top: 8px; overflow-wrap: anywhere; }
+    .loading { color: var(--muted); padding: 16px 0; }
+    .loading::after { content: ""; display: inline-block; width: 1.2em; text-align: left; animation: dots 1.2s infinite; }
+    @keyframes dots { 0% { content: ""; } 33% { content: "."; } 66% { content: ".."; } 100% { content: "..."; } }
+    @media (max-width: 720px) {
+      .container { padding: 28px 0; }
+      .grid { grid-template-columns: 1fr; gap: 12px; }
+      .section { padding: 18px; }
+      .node-row { align-items: flex-start; }
+      .result-line { flex-direction: column; gap: 2px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header class="header">
+      <h1>代理链管理</h1>
+      <button id="help-button" class="help-button" type="button" aria-label="查看机制说明" aria-expanded="false">?</button>
+    </header>
+    <aside id="help" class="help" hidden>
+      <p>切换线路只替换 sing-box 配置中的节点 outbound，保留监听、路由、跳板和其他 outbound。</p>
+      <p>新配置通过 sing-box check 后备份原配置并原子替换，再重启服务；校验或重启失败时不应用或回滚。</p>
+      <p>测速通过当前本机代理执行，包含三次 204 延迟探测和一次 25 MB 下载。网页仅监听本机回环地址。</p>
+    </aside>
+
+    <div id="banner" class="banner" role="status" aria-live="polite"></div>
+
+    <section class="grid" aria-label="当前状态">
+      <div class="card status-card">
+        <div class="label">当前线路</div>
+        <div id="current-name" class="value">读取中</div>
+        <div id="current-detail" class="subvalue">—</div>
+      </div>
+      <div class="card status-card">
+        <div class="label">代理监听地址</div>
+        <div id="proxy-listen" class="value">—</div>
+      </div>
+      <div class="card status-card">
+        <div class="label">服务运行状态</div>
+        <div class="value service"><span id="service-dot" class="dot"></span><span id="service-status">读取中</span></div>
+      </div>
+    </section>
+
+    <section class="card section">
+      <div class="section-head">
+        <h2>候选线路</h2>
+        <button id="refresh" class="button secondary" type="button">刷新</button>
+      </div>
+      <div id="nodes" class="node-list"><div class="empty">正在读取线路</div></div>
+    </section>
+
+    <section class="card section">
+      <div class="section-head">
+        <h2>线路测速</h2>
+        <button id="speedtest" class="button" type="button">测速</button>
+      </div>
+      <div id="speed-results" class="results" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      "use strict";
+      const byId = id => document.getElementById(id);
+      let switching = false;
+      let testing = false;
+      let latestState = null;
+
+      function showBanner(message, isError = false) {
+        const banner = byId("banner");
+        banner.textContent = message || "";
+        banner.className = "banner" + (message ? " visible " + (isError ? "error" : "success") : "");
+      }
+
+      async function request(path, options) {
+        const response = await fetch(path, options);
+        let data;
+        try { data = await response.json(); }
+        catch (_) { throw new Error("服务返回了无法解析的响应（HTTP " + response.status + "）"); }
+        if (!response.ok) throw new Error(data.error || "请求失败（HTTP " + response.status + "）");
+        return data;
+      }
+
+      function textElement(tag, className, text) {
+        const element = document.createElement(tag);
+        if (className) element.className = className;
+        element.textContent = text;
+        return element;
+      }
+
+      function updateButtons() {
+        document.querySelectorAll("[data-switch]").forEach(button => { button.disabled = switching || testing; });
+        byId("refresh").disabled = switching || testing;
+        byId("speedtest").disabled = switching || testing;
+      }
+
+      function renderNodes() {
+        const container = byId("nodes");
+        container.replaceChildren();
+        if (!latestState || latestState.nodes.length === 0) {
+          container.appendChild(textElement("div", "empty", "没有候选线路"));
+          return;
+        }
+        latestState.nodes.forEach(name => {
+          const row = document.createElement("div");
+          const isCurrent = latestState.current && latestState.current.name === name;
+          row.className = "node-row" + (isCurrent ? " current" : "");
+          const label = textElement("div", "node-name", name);
+          if (isCurrent) label.appendChild(textElement("span", "badge", "当前"));
+          const button = textElement("button", "button", "切换");
+          button.type = "button";
+          button.dataset.switch = name;
+          button.disabled = switching || testing || isCurrent;
+          button.addEventListener("click", () => switchNode(name));
+          row.append(label, button);
+          container.appendChild(row);
+        });
+      }
+
+      async function refresh(showSuccess = false) {
+        byId("refresh").disabled = true;
+        try {
+          const state = await request("/api/state");
+          latestState = state;
+          const current = state.current || {};
+          byId("current-name").textContent = current.name || "未识别";
+          byId("current-detail").textContent = [current.server, current.port].filter(value => value !== undefined).join(":") + (current.type ? " · " + current.type : "");
+          byId("proxy-listen").textContent = state.proxy ? state.proxy.listen + ":" + state.proxy.port : "未识别";
+          byId("service-dot").className = "dot " + (state.service_active ? "active" : "inactive");
+          byId("service-status").textContent = state.service_active ? "运行中" : "未运行";
+          renderNodes();
+          if (showSuccess) showBanner("状态已刷新");
+        } catch (error) {
+          latestState = null;
+          byId("current-name").textContent = "读取失败";
+          byId("current-detail").textContent = "—";
+          byId("proxy-listen").textContent = "—";
+          byId("service-dot").className = "dot inactive";
+          byId("service-status").textContent = "未知";
+          byId("nodes").replaceChildren(textElement("div", "empty", "线路读取失败"));
+          showBanner(error.message, true);
+        } finally {
+          updateButtons();
+        }
+      }
+
+      async function switchNode(name) {
+        if (switching || testing) return;
+        switching = true;
+        updateButtons();
+        showBanner("正在切换到「" + name + "」…");
+        try {
+          const result = await request("/api/switch", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({name})
+          });
+          await refresh();
+          showBanner("已切换到「" + (result.current && result.current.name ? result.current.name : name) + "」");
+        } catch (error) {
+          showBanner("切换失败：" + error.message, true);
+          await refresh();
+        } finally {
+          switching = false;
+          updateButtons();
+        }
+      }
+
+      function resultLine(label, value, valueClass = "") {
+        const line = document.createElement("div");
+        line.className = "result-line";
+        line.append(textElement("span", "", label), textElement("strong", valueClass, value));
+        return line;
+      }
+
+      function statusBadge(success) {
+        return textElement("span", success ? "ok" : "fail", success ? "成功" : "失败");
+      }
+
+      function formatSpeed(bytesPerSecond) {
+        if (typeof bytesPerSecond !== "number" || !Number.isFinite(bytesPerSecond)) return "无数据";
+        if (bytesPerSecond >= 1024 * 1024) return (bytesPerSecond / 1024 / 1024).toFixed(2) + " MB/s";
+        if (bytesPerSecond >= 1024) return (bytesPerSecond / 1024).toFixed(2) + " KB/s";
+        return bytesPerSecond.toFixed(0) + " B/s";
+      }
+
+      function formatBytes(bytes) {
+        if (typeof bytes !== "number" || !Number.isFinite(bytes)) return "无数据";
+        if (bytes >= 1024 * 1024) return (bytes / 1024 / 1024).toFixed(2) + " MB";
+        if (bytes >= 1024) return (bytes / 1024).toFixed(2) + " KB";
+        return bytes + " B";
+      }
+
+      function seconds(value) {
+        return typeof value === "number" && Number.isFinite(value) ? value.toFixed(3) + " s" : "无数据";
+      }
+
+      function renderSpeedResults(data) {
+        const container = byId("speed-results");
+        container.replaceChildren();
+        if (data.error) {
+          container.appendChild(textElement("div", "reason", data.error));
+          return;
+        }
+        (data.latency || []).forEach(item => {
+          const block = document.createElement("div");
+          block.className = "result-block";
+          const title = textElement("div", "result-title", "第 " + item.attempt + " 次延迟");
+          title.appendChild(statusBadge(item.success));
+          block.appendChild(title);
+          block.appendChild(resultLine("HTTP 状态码", item.http_code === null ? "无数据" : String(item.http_code)));
+          block.appendChild(resultLine("总耗时", seconds(item.time_total)));
+          if (item.error) block.appendChild(textElement("div", "reason", item.error));
+          container.appendChild(block);
+        });
+        if (data.download) {
+          const item = data.download;
+          const block = document.createElement("div");
+          block.className = "result-block";
+          const title = textElement("div", "result-title", "下载测速");
+          title.appendChild(statusBadge(item.success));
+          block.appendChild(title);
+          block.appendChild(resultLine("HTTP 状态码", item.http_code === null ? "无数据" : String(item.http_code)));
+          block.appendChild(resultLine("下载大小", formatBytes(item.size_download)));
+          block.appendChild(resultLine("总耗时", seconds(item.time_total)));
+          block.appendChild(resultLine("下载速度", formatSpeed(item.speed_download), item.success ? "ok" : "fail"));
+          if (item.error) block.appendChild(textElement("div", "reason", item.error));
+          container.appendChild(block);
+        }
+      }
+
+      async function speedTest() {
+        if (switching || testing) return;
+        testing = true;
+        updateButtons();
+        byId("speed-results").replaceChildren(textElement("div", "loading", "正在测速，最长约两分钟"));
+        showBanner("");
+        try {
+          const result = await request("/api/speedtest", {method: "POST"});
+          renderSpeedResults(result);
+          if (!result.success && result.error) showBanner("测速失败：" + result.error, true);
+        } catch (error) {
+          byId("speed-results").replaceChildren();
+          showBanner("测速请求失败：" + error.message, true);
+        } finally {
+          testing = false;
+          updateButtons();
+        }
+      }
+
+      byId("help-button").addEventListener("click", () => {
+        const help = byId("help");
+        help.hidden = !help.hidden;
+        byId("help-button").setAttribute("aria-expanded", String(!help.hidden));
+      });
+      byId("refresh").addEventListener("click", () => refresh(true));
+      byId("speedtest").addEventListener("click", speedTest);
+      refresh();
+    })();
+  </script>
+</body>
+</html>

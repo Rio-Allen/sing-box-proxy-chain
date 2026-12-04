@@ -1,0 +1,19 @@
+[
+  {
+    "name": "示例 Shadowsocks 线路",
+    "type": "shadowsocks",
+    "server": "ss.example.invalid",
+    "port": 18443,
+    "password": "replace-with-ss-password",
+    "method": "aes-256-gcm"
+  },
+  {
+    "name": "示例 AnyTLS 线路",
+    "type": "anytls",
+    "server": "anytls.example.invalid",
+    "port": 28443,
+    "password": "replace-with-anytls-password",
+    "sni": "tls.example.com",
+    "fingerprint": "chrome"
+  }
+]
